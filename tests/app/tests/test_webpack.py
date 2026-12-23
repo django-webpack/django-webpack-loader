@@ -427,19 +427,19 @@ class LoaderTestCase(TestCase):
                 },
             ]
         }
-        with (
-            self.settings(**settings),
-            patch(
+        with self.settings(**settings):
+            with patch(
                 'webpack_loader.templatetags.webpack_loader.utils.get_static',
                 return_value='/static/bundles/main.css',
-            ) as mock_get_static,
-        ):
-            template = engines['jinja2'].from_string(
-                "{{ webpack_static('main.css', 'CUSTOM') }}"
-            )
-            rendered = template.render({})
-            self.assertEqual(rendered, '/static/bundles/main.css')
-            mock_get_static.assert_called_once_with('main.css', config='CUSTOM')
+            ) as mock_get_static:
+                template = engines['jinja2'].from_string(
+                    "{{ webpack_static('main.css', 'CUSTOM') }}"
+                )
+                rendered = template.render({})
+                self.assertEqual(rendered, '/static/bundles/main.css')
+                mock_get_static.assert_called_once_with(
+                    'main.css', config='CUSTOM'
+                )
 
     def test_reporting_errors(self):
         self.compile_bundles('webpack.config.error.js')
