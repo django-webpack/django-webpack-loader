@@ -413,6 +413,34 @@ class LoaderTestCase(TestCase):
                 '<script src="/static/django_webpack_loader_bundles/main.js" '
                 'async charset="UTF-8"></script>'), rendered_content)
 
+    def test_jinja2_webpack_static(self):
+        settings = {
+            'TEMPLATES': [
+                {
+                    'NAME': 'jinja2',
+                    'BACKEND': 'django_jinja.backend.Jinja2',
+                    'APP_DIRS': True,
+                    'OPTIONS': {
+                        'match_extension': '.jinja',
+                        'extensions': DEFAULT_EXTENSIONS + [_OUR_EXTENSION],
+                    }
+                },
+            ]
+        }
+        with self.settings(**settings):
+            with patch(
+                'webpack_loader.templatetags.webpack_loader.utils.get_static',
+                return_value='/static/bundles/main.css',
+            ) as mock_get_static:
+                template = engines['jinja2'].from_string(
+                    "{{ webpack_static('main.css', 'CUSTOM') }}"
+                )
+                rendered = template.render({})
+                self.assertEqual(rendered, '/static/bundles/main.css')
+                mock_get_static.assert_called_once_with(
+                    'main.css', config='CUSTOM'
+                )
+
     def test_reporting_errors(self):
         self.compile_bundles('webpack.config.error.js')
         try:
